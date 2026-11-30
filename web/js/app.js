@@ -6,7 +6,7 @@ import * as SC from "./script.js"
 import * as F from "./formats.js"
 
 const $ = (id) => document.getElementById(id)
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const uid = () => Math.random().toString(36).slice(2, 9)
 /** Debounced call with `.flush()`, which runs a pending call now (used before switching books). */
 const debounce = (fn, ms) => {
@@ -209,7 +209,7 @@ let doc = { blocks: [], seps: [] }
 function blockHTML(b, i, tag) {
   if (b.kind === "break") return `<div class="block break" data-i="${i}" aria-label="Scene break">◇</div>`
   if (b.kind === "time") return `<div class="block time" data-i="${i}" contenteditable="false" role="button" tabindex="0" title="A jump in story time. Click to change it.">${esc(timeChip(b.display))}</div>`
-  return `<${tag} class="block ${b.kind}" data-i="${i}" contenteditable="plaintext-only" spellcheck="${prefs.spellcheck}">${esc(b.display)}</${tag}>`
+  return `<${tag} class="block ${esc(b.kind)}" data-i="${i}" contenteditable="plaintext-only" spellcheck="${prefs.spellcheck}">${esc(b.display)}</${tag}>`
 }
 
 /** Every block but the last is its own paragraph; the last runs inline into the ghost text. */
@@ -458,7 +458,7 @@ function renderDials() {
       ? `<div class="seg">${d.options.map((o, i) => `<button data-act="choice" data-i="${i}" class="${i === (d.choice ?? 0) ? "on" : ""}">${esc(o)}</button>`).join("")}</div>`
       : `<div class="scale"><span>${esc(d.low)}</span><input type="range" min="-100" max="100" value="${Math.round((d.value ?? 0) * 100)}" data-act="value" aria-label="${esc(d.name)}"><span>${esc(d.high)}</span></div>`
     const read = d.on ? `<span class="dial-read">${esc(P.dialLine(d).replace(/^[^:]+:\s*/, ""))}</span>` : `<span class="dial-read off">off</span>`
-    return `<div class="dial ${d.on ? "on" : ""}" data-id="${d.id}">${head}${body}${read}<button class="x" data-act="remove" aria-label="Remove ${esc(d.name)}">×</button></div>`
+    return `<div class="dial ${d.on ? "on" : ""}" data-id="${esc(d.id)}">${head}${body}${read}<button class="x" data-act="remove" aria-label="Remove ${esc(d.name)}">×</button></div>`
   }).join("") + `<form class="dial add-dial" id="add-dial"><input placeholder="＋ dial  e.g.  Clara: calm | frantic" aria-label="New dial" /></form>`
   $("add-dial").onsubmit = (e) => {
     e.preventDefault()
@@ -537,12 +537,12 @@ function renderWorld(fresh) {
     const items = S.world.filter((w) => w.type === type)
     if (!items.length) return ""
     return `<h3>${TYPE_NAMES[type]} <span>${items.length}</span></h3>` + items.map((w) => `
-      <article class="note ${w.active === false ? "muted" : ""} ${conflicts.has(w.id) ? "conflict" : ""} ${moved.has(w.id) ? "moved" : ""} ${w.id === fresh ? "fresh" : ""}" data-id="${w.id}">
+      <article class="note ${w.active === false ? "muted" : ""} ${conflicts.has(w.id) ? "conflict" : ""} ${moved.has(w.id) ? "moved" : ""} ${w.id === fresh ? "fresh" : ""}" data-id="${esc(w.id)}">
         <button class="pin" data-act="active" aria-pressed="${w.active !== false}" title="${w.active === false ? "Ignored by Atelier" : "Atelier obeys this"}"></button>
         <p contenteditable="plaintext-only" data-act="edit">${esc(w.text)}</p>
         <div class="note-meta">
           <select data-act="type" aria-label="Kind">${Object.keys(TYPE_NAMES).map((t) => `<option value="${t}" ${t === w.type ? "selected" : ""}>${t}</option>`).join("")}</select>
-          ${type === "clue" ? `<button data-act="clue" class="clue-step">${w.clue || "hold"}</button>` : ""}
+          ${type === "clue" ? `<button data-act="clue" class="clue-step">${esc(w.clue || "hold")}</button>` : ""}
           ${conflicts.has(w.id) ? `<em>breaks: ${esc(conflicts.get(w.id))}</em>` : ""}
           ${moved.has(w.id) ? `<em class="ok">moved in this take</em>` : ""}
           <button class="x" data-act="remove" aria-label="Delete note">×</button>
@@ -1426,7 +1426,7 @@ function renderMemory() {
     <div class="mem-grid">
       <section class="ss facts"><h3>Facts to review <small>${pending.length ? `${pending.length} waiting · ← no · keep →` : "new facts appear here as you write"}</small></h3>
         <div class="fact-stack" id="fact-stack" tabindex="0" aria-label="Facts to review. Left arrow: no. Right arrow: keep.">
-          ${pending.slice(0, 3).reverse().map((f, k, arr) => `<article class="fact-card ${f === top ? "first" : ""}" data-id="${f.id}" style="--k:${arr.length - 1 - k}">
+          ${pending.slice(0, 3).reverse().map((f, k, arr) => `<article class="fact-card ${f === top ? "first" : ""}" data-id="${esc(f.id)}" style="--k:${arr.length - 1 - k}">
             <span class="fact-from">from ${esc(f.file.replace(/\.md$/, ""))}</span><p>${esc(f.text)}</p>
             <span class="swipe-word no">no</span><span class="swipe-word keep">keep</span></article>`).join("") || `<p class="hint-sm">Nothing to review.</p>`}
         </div>
@@ -1436,12 +1436,12 @@ function renderMemory() {
       <section class="ss taste"><h3>Your taste <small>learned from ${(L.prefs ?? []).length} of your edits · rewritten ${when(L.distilledAt)}</small></h3>
         <label class="sf"><span>Profile (yours to edit; Atelier follows it)</span>
           <textarea id="mem-profile" rows="4" placeholder="Empty until Atelier has seen you rewrite a few of its drafts. You can also write your own rules: “Never explain a feeling the image carries.”">${esc(L.profile ?? "")}</textarea></label>
-        <div class="pref-list">${prefs.slice(0, 12).map((p) => `<div class="pref ${p.distilled ? "done" : ""}" data-id="${p.id}"><span>${esc(p.text)}</span>${p.example ? `<details><summary>the edit</summary><p class="ex-ai">${esc(p.example.ai.slice(0, 300))}</p><p class="ex-final">${esc(p.example.final.slice(0, 300))}</p></details>` : ""}<button class="x" data-act="pref-del" aria-label="Forget this">×</button></div>`).join("") || `<p class="hint-sm">Keep a Live suggestion or a take, then rewrite it your way: that's how Atelier learns.</p>`}</div>
+        <div class="pref-list">${prefs.slice(0, 12).map((p) => `<div class="pref ${p.distilled ? "done" : ""}" data-id="${esc(p.id)}"><span>${esc(p.text)}</span>${p.example ? `<details><summary>the edit</summary><p class="ex-ai">${esc(p.example.ai.slice(0, 300))}</p><p class="ex-final">${esc(p.example.final.slice(0, 300))}</p></details>` : ""}<button class="x" data-act="pref-del" aria-label="Forget this">×</button></div>`).join("") || `<p class="hint-sm">Keep a Live suggestion or a take, then rewrite it your way: that's how Atelier learns.</p>`}</div>
         ${(L.prefs ?? []).some((p) => !p.distilled) ? `<button class="chip" data-act="distill">Rewrite the profile now</button>` : ""}
       </section>
 
       <section class="ss audit"><h3>Clue audit <small>${L.audit ? `checked ${when(L.audit.at)}` : "runs when you start a new chapter"}</small></h3>
-        ${(L.audit?.items ?? []).map((i) => { const w = S.world.find((x) => x.id === i.id); return `<div class="audit-item k-${esc(i.kind ?? "")}" data-key="${i.key}"><span class="audit-kind">${esc(i.kind ?? "")}</span><p>${esc(i.note ?? "")}${w ? `<small>${esc(w.text.slice(0, 90))}</small>` : ""}</p><button class="x" data-act="audit-del" aria-label="Dismiss">×</button></div>` }).join("") || `<p class="hint-sm">No open items.</p>`}
+        ${(L.audit?.items ?? []).map((i) => { const w = S.world.find((x) => x.id === i.id); return `<div class="audit-item k-${esc(i.kind ?? "")}" data-key="${esc(i.key)}"><span class="audit-kind">${esc(i.kind ?? "")}</span><p>${esc(i.note ?? "")}${w ? `<small>${esc(w.text.slice(0, 90))}</small>` : ""}</p><button class="x" data-act="audit-del" aria-label="Dismiss">×</button></div>` }).join("") || `<p class="hint-sm">No open items.</p>`}
         <button class="chip" data-act="audit" ${L.auditBusy ? "disabled" : ""}>${L.auditBusy ? "Auditing…" : "Audit clues now"}</button>
       </section>
 
@@ -1461,7 +1461,7 @@ function decideFact(keep) {
   const L = S.learn
   const f = L.pending?.[0]
   if (!f) return
-  const card = memEl.querySelector(`.fact-card[data-id="${f.id}"]`)
+  const card = memEl.querySelector(`.fact-card[data-id="${esc(f.id)}"]`)
   card?.classList.add(keep ? "gone-right" : "gone-left")
   L.pending.shift()
   if (keep) S.world.unshift({ id: uid(), type: "fact", text: f.text, active: true, source: "learned" })
@@ -1614,7 +1614,7 @@ function renderBranches() {
     ${draft ? `<div class="br-draft"><p>You passed on ${draft.because.length} ideas like this. Make it a rule?</p><p class="br-rule">${esc(draft.text)}</p><div class="panel-actions"><button class="chip" data-act="draft-no">Not a rule</button><button class="chip strong" data-act="draft-yes">Make it a rule</button></div></div>` : ""}
     <div class="br-stack" id="br-stack" tabindex="0" aria-label="Branch cards. Right arrow: steer toward it. Left: no. Up: later.">
       ${deck.slice(0, 3).reverse().map((c, k, arr) => `
-        <article class="br-card ${c === top ? "first" : ""} ${C.flip === c.id ? "open" : ""}" data-id="${c.id}" style="--k:${arr.length - 1 - k}">
+        <article class="br-card ${c === top ? "first" : ""} ${C.flip === c.id ? "open" : ""}" data-id="${esc(c.id)}" style="--k:${arr.length - 1 - k}">
           <span class="br-axis">${esc(AXIS_LABEL[c.axis] ?? c.axis)}</span>
           <h3>${esc(c.hook)}</h3>
           <div class="br-more">
@@ -1633,7 +1633,7 @@ function renderBranches() {
     <div class="br-foot">
       ${(C.history ?? []).length ? `<button class="chip" data-act="undo">Undo</button>` : ""}
       <details ${C.showKeep ? "open" : ""}><summary>Kept for later · ${(C.keepers ?? []).length}</summary>
-        ${(C.keepers ?? []).map((c) => `<div class="br-keeper" data-id="${c.id}"><span>${esc(c.hook)}</span><button class="chip" data-act="keeper-steer">Steer</button><button class="x" data-act="keeper-del" aria-label="Drop">×</button></div>`).join("") || `<p class="hint-sm">Nothing kept yet.</p>`}
+        ${(C.keepers ?? []).map((c) => `<div class="br-keeper" data-id="${esc(c.id)}"><span>${esc(c.hook)}</span><button class="chip" data-act="keeper-steer">Steer</button><button class="x" data-act="keeper-del" aria-label="Drop">×</button></div>`).join("") || `<p class="hint-sm">Nothing kept yet.</p>`}
       </details>
     </div>`
 }
@@ -1643,7 +1643,7 @@ function decideBranch(kind) {
   const C = S.cards
   const c = C.deck?.[0]
   if (!c) return
-  brEl.querySelector(`.br-card[data-id="${c.id}"]`)?.classList.add(`gone-${kind}`)
+  brEl.querySelector(`.br-card[data-id="${esc(c.id)}"]`)?.classList.add(`gone-${kind}`)
   C.deck.shift()
   const h = { kind, card: c }
   if (kind === "steer") {
@@ -2005,7 +2005,7 @@ function renderReview() {
     <p class="rv-scope">${E.busy ? `Reading ${esc(E.scope ?? "")} against your notes, characters and pacing…` : list.length ? `${list.length} suggestion${list.length === 1 ? "" : "s"} on ${esc(E.scope ?? "this chapter")}. Your voice is the reference: fragments and odd rhythm are left alone.` : "Nothing to change. Select a passage and press Review to look at just that."}</p>
     <div class="rv-list">
       ${list.map((s) => `
-        <article class="rv ${s.kind}" data-id="${s.id}">
+        <article class="rv ${esc(s.kind)}" data-id="${esc(s.id)}">
           <div class="rv-top"><span class="rv-cat">${esc(CAT_LABEL[s.category] ?? s.category)}</span><span class="rv-kind">${s.kind === "fix" ? "fix" : "note"}</span></div>
           ${s.kind === "fix"
             ? `<p class="rv-diff"><del>${esc(s.quote)}</del> <ins>${esc(s.replacement)}</ins></p>`
@@ -2465,7 +2465,7 @@ function renderInspire() {
   const I = (S.inspire ??= { text: "", assumptions: [] })
   const open = I.assumptions.filter((a) => !a.answer)
   const decided = I.assumptions.filter((a) => a.answer)
-  const card = (a) => `<article class="asm ${a.answer ?? ""}" data-id="${a.id}">
+  const card = (a) => `<article class="asm ${esc(a.answer)}" data-id="${esc(a.id)}">
       <span class="asm-area">${esc(a.area ?? "")}</span><p>${esc(a.text)}</p>
       <div class="asm-act"><button data-ans="yes" aria-pressed="${a.answer === "yes"}">Yes</button><button data-ans="no" aria-pressed="${a.answer === "no"}">No</button>${a.answer ? `<button data-ans="" title="Undecide">↺</button>` : ""}</div>
     </article>`
@@ -2757,7 +2757,7 @@ function renderScript() {
 function paintScript(focus = null, offset = 0) {
   pageEl.classList.add("script")
   $("flight").classList.add("script")
-  pageEl.innerHTML = `<div class="script-page" contenteditable="plaintext-only" spellcheck="${prefs.spellcheck}" role="textbox" aria-multiline="true" aria-label="Screenplay">${scEls.map((e) => `<div class="se ${e.type}">${esc(e.text) || "<br>"}</div>`).join("")}</div>`
+  pageEl.innerHTML = `<div class="script-page" contenteditable="plaintext-only" spellcheck="${prefs.spellcheck}" role="textbox" aria-multiline="true" aria-label="Screenplay">${scEls.map((e) => `<div class="se ${esc(e.type)}">${esc(e.text) || "<br>"}</div>`).join("")}</div>`
   if (focus != null) placeCaret(focus, offset)
   renderElBar()
 }
