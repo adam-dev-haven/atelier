@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atelier</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 120 60" class="hole">
+        <ellipse class="disc d1" cx="60" cy="32" rx="56" ry="9" />
+        <ellipse class="disc d2" cx="60" cy="32" rx="44" ry="6.5" />
+        <ellipse class="disc d3" cx="60" cy="32" rx="34" ry="4.5" />
+        <path class="lens" d="M34 30 C 38 8, 82 8, 86 30" />
+        <circle cx="60" cy="30" r="12" fill="#000" />
+        <circle class="ring" cx="60" cy="30" r="12.6" />
+      </svg>
+      <div class="mark-text"><b>Atelier</b><span>Co-writing desk · v0.1</span></div>
+    </div>
+    <h1 class="title" id="title" data-text="—">—</h1>
+    <div class="top-right">
+      <button class="chip" id="timer-chip" aria-haspopup="dialog" aria-expanded="false" title="Pomodoro and stopwatch">Timer</button>
+      <button class="chip" id="open-inspire" title="Think out loud, and get your story back sorted">Inspire</button>
+      <button class="chip" id="open-map" title="A mind map of the whole book">Mind map</button>
+      <button class="chip" id="open-review" title="Suggested edits on your own text (⌘⇧E). Select a passage first to review just that.">Review <b id="review-badge" hidden></b></button>
+      <button class="chip" id="open-branches" title="Directions the story could branch in (⌘⇧B)">Branches <b id="branch-badge" hidden></b></button>
+      <button class="chip" id="open-memory" title="What Atelier has learned: facts to review, your taste, clue audit, chapter memory">Memory <b id="memory-badge" hidden></b></button>
+      <button class="chip" id="open-convert" title="Transform the text, export it, or import a file">Convert</button>
+      <button class="chip" id="open-arc" title="The book's arc: what happens when">Arc</button>
+      <button class="chip" id="open-shelf">Shelf</button>
+      <button class="chip" id="key-status" title="Settings (⌘,)"><i class="dot"></i><span>Settings</span></button>
+      <div class="timer-pop" id="timer" role="dialog" aria-label="Timer" hidden></div>
+    </div>
+  </header>
+
+  <main class="desk">
+    <!-- 01 WORLD -->
+    <section class="pane world" aria-label="World">
+      <div class="pane-head"><span class="idx">01</span><span>World</span><span class="sub">Rules · Facts · Toward · Clues</span></div>
+      <form class="world-input" id="world-form">
+        <textarea id="world-text" rows="3" placeholder="Tell the world something. “All systems shut down after the dockworkers held the harbour building for 48 hours.” Or: “I want the story to lead to this…”"></textarea>
+        <div class="world-types" role="radiogroup" aria-label="Kind of note">
+          <button type="button" data-type="auto" class="on">Auto</button>
+          <button type="button" data-type="rule">Rule</button>
+          <button type="button" data-type="fact">Fact</button>
+          <button type="button" data-type="toward">Toward</button>
+          <button type="button" data-type="clue">Clue</button>
+          <button type="submit" class="add" title="Add (⌘↵)">Add ↵</button>
+        </div>
+      </form>
+      <div class="world-list" id="world-list"></div>
+    </section>
+
+    <!-- 02 STORY -->
+    <section class="pane story" aria-label="Story">
+      <div class="pane-head">
+        <span class="idx">02</span><span>Story</span>
+        <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
+        <span class="save-state" id="save-state"></span>
+        <button class="chip" id="script-chip" aria-pressed="false" title="Make this chapter a screenplay, formatted like Final Draft. A chapter with prose in it is rewritten by Atelier into a new script chapter." hidden>Script</button>
+        <button class="chip form-chip" id="form-chip" aria-haspopup="dialog" aria-expanded="false">Set length</button>
+      </div>
+      <div class="wc" id="wc" aria-live="off"></div>
+      <div class="strip" id="strip" hidden><div class="strip-fill" id="strip-fill"></div><div class="strip-ticks" id="strip-ticks"></div><span class="strip-label" id="strip-label"></span></div>
+      <div class="form-panel" id="form-panel" role="dialog" aria-label="Length and form" hidden></div>
+      <div class="dials" id="dials"></div>
+      <div class="page-wrap" id="page-wrap">
+        <div class="page" id="page"></div>
+        <div class="empty" id="empty">
+          <p class="big">Open a book.</p>
+          <p>Pick one from your shelf, or add a folder of Markdown chapters. Atelier writes beside you, never over you: every chapter is backed up before its first save.</p>
+          <button class="chip" id="open-shelf-2">Shelf</button>
+          <button class="chip" id="empty-import">Import a file</button>
+        </div>
+      </div>
+      <div class="advice" id="advice" hidden aria-live="polite"></div>
+      <div class="flight" id="flight">
+        <div class="alts"><button id="alt-prev" aria-label="Previous take">‹</button><span id="alt-label">—</span><button id="alt-next" aria-label="Next take">›</button></div>
+        <input type="range" id="scrub" min="0" max="0" value="0" aria-label="How much of the take to keep" />
+        <span class="taken" id="taken">0 words</span>
+        <button class="chip strong" id="take" title="Keep the bright words (⌘↵)">Keep</button>
+        <button class="chip" id="regen" title="A longer passage on the writing model (⌘⇧↵)">Write a passage</button>
+        <button class="chip" id="live" aria-pressed="false">AI · live</button>
+        <div class="el-bar" id="el-bar" aria-label="Screenplay element"></div>
+      </div>
+      <div class="notice" id="notice" hidden></div>
+    </section>
+
+    <!-- 03 CAST -->
+    <section class="pane cast" aria-label="Characters">
+      <div class="pane-head"><span class="idx">03</span><span>Cast</span><span class="sub" id="cast-count"></span></div>
+      <div class="cast-tools">
+        <button class="chip" id="find-cast">Find characters</button>
+        <button class="chip" id="add-char">＋ Add</button>
+      </div>
+      <div class="deck" id="deck" tabindex="0" aria-label="Character cards. Arrow keys to flip through."></div>
+      <div class="deck-nav"><button id="card-prev" aria-label="Previous character">↑</button><span id="card-pos"></span><button id="card-next" aria-label="Next character">↓</button></div>
+    </section>
+  </main>
+
+  <section class="shelf" id="shelf" hidden aria-label="Shelf">
+    <div class="shelf-head">
+      <h2>Shelf</h2>
+      <span class="sub">Every book Atelier knows. Removing one forgets it here; the folder stays where it is.</span>
+      <button class="chip" id="close-shelf" aria-label="Close shelf">Done</button>
+    </div>
+    <div class="shelf-grid" id="shelf-grid"></div>
+  </section>
+
+  <section class="sheet" id="sheet" hidden aria-label="Character sheet"></section>
+  <section class="sheet arc-view" id="arc" hidden aria-label="Story arc"></section>
+  <section class="sheet memory" id="memory" hidden aria-label="Memory"></section>
+  <section class="welcome" id="welcome" hidden aria-label="Welcome"></section>
+  <section class="sheet x-overlay" id="inspire" hidden aria-label="Inspiration paper"></section>
+  <section class="sheet x-overlay mindmap" id="mindmap" hidden aria-label="Mind map"></section>
+  <section class="sheet x-overlay settings" id="settings" hidden aria-label="Settings"></section>
+  <section class="onboard x-overlay" id="onboard" hidden aria-label="Setup"></section>
+  <aside class="branches review" id="review" tabindex="-1" hidden aria-label="Suggested edits"></aside>
+  <aside class="branches convert" id="convert" tabindex="-1" hidden aria-label="Convert"></aside>
+  <aside class="branches" id="branches" tabindex="-1" hidden aria-label="Branches"></aside>
+  <button class="time-pill" id="time-pill" hidden title="Mark a jump in story time before this passage">⟳ time</button>
+  <div class="timedial" id="dial" role="dialog" aria-label="Story time" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

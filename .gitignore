@@ -1,0 +1,9 @@
+.build/
+*.app
+.DS_Store
+.claude/
+.cc-writes/
+# local only: your book, notes and identifier
+web/sample/
+private/
+.bundle-id
